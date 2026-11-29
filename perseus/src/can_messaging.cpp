@@ -153,7 +153,7 @@ hal::can_message can_perseus::pid_settings_getter(
   action p_act,
   bldc_perseus::PID_settings p_settings)
 {
-  hal::i16 exponent = 14;
+  hal::i16 exponent = -14;
   hal::i16 kp = can_util::floating_to_fixed_point_16(p_settings.kp, exponent);
   hal::i16 ki = can_util::floating_to_fixed_point_16(p_settings.ki, exponent);
   hal::i16 kd = can_util::floating_to_fixed_point_16(p_settings.kd, exponent);
@@ -253,27 +253,27 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     // readers
     case action::read_position_target: {
       float read_value = position_to_rotations(p_bldc.get_target_position());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(current_action, read_value, -14);
       break;
     }
     case action::read_position_reading: {
       float read_value = position_to_rotations(p_bldc.get_actual_position());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(current_action, read_value, -14);
       break;
     }
     case action::read_velocity_target: {
       float read_value = position_to_rotations(p_bldc.get_target_velocity());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(current_action, read_value, -14);
       break;
     }
     case action::read_velocity_reading: {
       float read_value = position_to_rotations(p_bldc.get_reading_velocity());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(current_action, read_value, -14);
       break;
     }
     case action::read_power: {
       float read_value = p_bldc.get_power();
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(current_action, read_value, -14);
       break;
     }
     case action::read_pid_position_config: {
@@ -288,7 +288,7 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
     }
     case action::prev_joint_actual_position: {
       float read_value = position_to_rotations(p_bldc.get_actual_position());
-      response = float_getter(current_action, read_value, 14);
+      response = float_getter(current_action, read_value, -14);
       hal::print<64>(*console, "Actual position = %d\n", read_value);
       break;
     }

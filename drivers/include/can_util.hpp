@@ -18,7 +18,7 @@ namespace sjsu::drivers::can_util {
 constexpr float fixed_to_floating_point_32(hal::i32 p_num,
                                            int const& p_exponent)
 {
-  float shifted = p_num / powf(2, p_exponent);
+  float shifted = p_num * powf(2, p_exponent);
   return shifted;
 }
 /**
@@ -30,7 +30,7 @@ constexpr float fixed_to_floating_point_32(hal::i32 p_num,
 constexpr float fixed_to_floating_point_16(hal::i16 p_num,
                                            int const& p_exponent)
 {
-  float shifted = p_num / powf(2, p_exponent);
+  float shifted = p_num * powf(2, p_exponent);
   return shifted;
 }
 /**
@@ -43,7 +43,7 @@ constexpr float fixed_to_floating_point_16(hal::i16 p_num,
 constexpr hal::i32 floating_to_fixed_point_32(float const& p_num,
                                               int const& p_exponent)
 {
-  float initial = p_num * powf(2, p_exponent);
+  float initial = p_num / powf(2, p_exponent);
   hal::i32 shifted = static_cast<hal::i32>(initial);
   return (shifted);
 }
@@ -56,7 +56,7 @@ constexpr hal::i32 floating_to_fixed_point_32(float const& p_num,
 constexpr hal::i16 floating_to_fixed_point_16(float const& p_num,
                                               int const& p_exponent)
 {
-  float initial = p_num * powf(2, p_exponent);
+  float initial = p_num / powf(2, p_exponent);
   hal::i16 shifted = static_cast<hal::i16>(initial);
   return (shifted);
 }

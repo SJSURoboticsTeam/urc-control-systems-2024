@@ -83,7 +83,7 @@ bool perseus_bldc::is_homing()
 }
 void perseus_bldc::set_target_position(hal::degrees p_target_position)
 {
-  int8_t exponent = 14;
+  int8_t exponent = -14;
   auto target_position_int =
     can_util::floating_to_fixed_point_32(p_target_position / 360.0f, exponent);
   auto target_position_array =
