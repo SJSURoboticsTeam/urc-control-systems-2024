@@ -45,7 +45,7 @@ private:
 /**
  * @brief takes a value and places it in a bounds as if it were bounds of a ring
  * or clock. You can use this to convert a angle to the bounds of -pi to pi or
- * some some other similar.
+ * some other similar.
  * @param p_value the value to place in bounds
  * @param p_lower the lower limit of the bounds to place the value in
  * (inclusive)
@@ -61,21 +61,26 @@ float modulus_range(float p_value, float p_lower, float p_upper);
  * p_wrap_distance as p_value (typically used for keeping track of readings that
  * may wrap around due to a max reading)
  * @param p_value the value to place in bounds
- * @param p_wrap_distance distance before reading wraps
  * @param p_reference_value the value output should be close to (usually the
  * previous reading)
+ * @param p_wrap_distance distance before reading wraps
  * @return closest value to p_reference_value that has the same modulo
  * p_wrap_distance as p_value
+ *
+ * Example useages:
+ * - fcw(-90,0,360) returns -90
+ * - fcw(359,0,360) returns -1
+ * - fcw(1,360,360) returns 361
  */
 float find_closest_wrapping(float p_value,
-                            float p_wrap_distance,
-                            float p_reference_value = 0.0f);
+                            float p_reference_value = 0.0f,
+                            float p_wrap_distance = 360.0f);
 
 /**
  * @brief takes a rotation sensor that will wrap around in terms of rotations
  *
  * it does this by assuming that the encoder will travel less than half the
- * wraping distance between readings. It returns the closest position to the
+ * wrapping distance between readings. It returns the closest position to the
  * previous reading that also wraps to current raw reading. To ensure accuracy
  * the driver should be read at a frequency that the assumption holds.
  */
@@ -83,20 +88,20 @@ class unrolled_rotation_sensor : public hal::rotation_sensor
 {
 public:
   /**
-   * @param p_wraping_sensor the sensor being read from that wraps around
+   * @param p_wrapping_sensor the sensor being read from that wraps around
    * @param p_raw_reading_wrap_distance the distance traveled by the sensor
-   * before wraping around to the same value once
+   * before wrapping around to the same value once
    * @param p_starting_position the assumed starting position, on construction
    * the reading will be set to the closest value that wraps to the same raw
    * reading
    */
   unrolled_rotation_sensor(
-    hal::v5::strong_ptr<hal::rotation_sensor> p_wraping_sensor,
+    hal::v5::strong_ptr<hal::rotation_sensor> p_wrapping_sensor,
     hal::degrees p_raw_reading_wrap_distance = 360.0f,
     hal::degrees p_starting_reading = 0.0f);
   /**
    * @param p_reading the actual postion or position that is withing half of
-   * wraping ranging range of the actual position
+   * wrapping ranging range of the actual position
    */
   void set_last_reading(hal::degrees p_reading);
 
