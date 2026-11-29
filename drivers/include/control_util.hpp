@@ -43,9 +43,9 @@ private:
 };
 
 /**
- * @brief takes a value and places it in a bounds as if it were bounds of a ring
+ * @brief takes a value and places it in the given bounds as if it were the bounds of a ring
  * or clock. You can use this to convert a angle to the bounds of -pi to pi or
- * some other similar.
+ * something similar.
  * @param p_value the value to place in bounds
  * @param p_lower the lower limit of the bounds to place the value in
  * (inclusive)
@@ -67,10 +67,17 @@ float modulus_range(float p_value, float p_lower, float p_upper);
  * @return closest value to p_reference_value that has the same modulo
  * p_wrap_distance as p_value
  *
- * Example useages:
- * - fcw(-90,0,360) returns -90
- * - fcw(359,0,360) returns -1
- * - fcw(1,360,360) returns 361
+ * if the value is on the boarder it will bias toward the lower value (if no
+ * floating point precision loss)
+
+ * Example useages (p_wrap_distance=360 for degrees, wrapping on a full
+ * rotation):
+ * - fcw(-90,0,360) returns -90, -90 degrees is less than half a rotation away
+ *   so it just takes the value
+ * - fcw(359,0,360) returns -1, 359 is more than half a rotation away so it
+ *   instead uses -1 which is equivalent placement on a circle
+ * - fcw(1,360,360) returns 361, 1 is more than half a rotation away from 360 so
+ *  it instead uses 361 which is equivalent placement on a circle
  */
 float find_closest_wrapping(float p_value,
                             float p_reference_value = 0.0f,
