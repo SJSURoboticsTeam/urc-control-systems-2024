@@ -43,9 +43,9 @@ private:
 };
 
 /**
- * @brief takes a value and places it in the given bounds as if it were the bounds of a ring
- * or clock. You can use this to convert a angle to the bounds of -pi to pi or
- * something similar.
+ * @brief takes a value and places it in the given bounds as if it were the
+ * bounds of a ring or clock. You can use this to convert a angle to the bounds
+ * of -pi to pi or something similar.
  * @param p_value the value to place in bounds
  * @param p_lower the lower limit of the bounds to place the value in
  * (inclusive)
