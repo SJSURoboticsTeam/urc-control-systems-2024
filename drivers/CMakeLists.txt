@@ -33,7 +33,6 @@ DEMOS
   scd40_demo
   soil_sensor_demo
   tla2528_analog_input_demo
-  ultrasonic_sensor_hcsr04_demo
 
 INCLUDES
   include
