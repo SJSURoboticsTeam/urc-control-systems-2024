@@ -5,6 +5,9 @@
 #include <libhal/steady_clock.hpp>
 #include <resource_list.hpp>
 #include <serial_commands.hpp>
+#include <time_util.hpp>
+
+using namespace sjsu::drivers::time_util;
 
 namespace sjsu::drive {
 void application()
@@ -108,7 +111,7 @@ void application()
     try {
       dt.periodic();
     } catch (hal::exception e) {
-      hal::print(*console, "\nexpection thown in periodic\n");
+      hal::print(*console, "\nexception thrown in periodic\n");
       throw;
     }
   }
