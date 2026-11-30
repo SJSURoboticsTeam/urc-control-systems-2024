@@ -22,14 +22,16 @@ namespace sjsu::drill {
 
 drill_class::drill_class(
   hal::v5::strong_ptr<hal::actuator::rmd_drc_v2> p_motor,
-  hal::v5::strong_ptr<sjsu::drivers::mp6500> p_stepper_driver)
+  hal::v5::strong_ptr<sjsu::drivers::drv8825> p_stepper_driver)
   : m_motor(std::move(p_motor))
   , m_stepper_driver(std::move(p_stepper_driver))
 {
 }
+// current drill bit spins into the ground when orientation is -, hence
+// -20.0_rpm
 void drill_class::spin_drill()
 {
-  m_motor->velocity_control(20.0_rpm);
+  m_motor->velocity_control(-20.0_rpm);
 }
 hal::rpm drill_class::get_drill_speed()
 {

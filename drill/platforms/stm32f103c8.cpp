@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "mp6500.hpp"
+#include "drv8825.hpp"
 #include <chrono>
 #include <libhal-actuator/smart_servo/rmd/drc_v2.hpp>
 #include <libhal-arm-mcu/dwt_counter.hpp>
@@ -148,28 +148,46 @@ hal::v5::strong_ptr<hal::i2c> i2c()
   return i2c_ptr;
 }
 
-hal::v5::strong_ptr<hal::output_pin> dir_pin()
-{
-  return hal::v5::make_strong_ptr<decltype(gpio_a().acquire_output_pin(0))>(
-    driver_allocator(), gpio_a().acquire_output_pin(0));
-}
-
-hal::v5::strong_ptr<hal::output_pin> step_pin()
+hal::v5::strong_ptr<hal::output_pin> enbl_pin()
 {
   return hal::v5::make_strong_ptr<decltype(gpio_a().acquire_output_pin(15))>(
     driver_allocator(), gpio_a().acquire_output_pin(15));
 }
 
-hal::v5::strong_ptr<hal::output_pin> sleep_pin()
+hal::v5::strong_ptr<hal::input_pin> fault_pin()
+{
+  return hal::v5::make_strong_ptr<decltype(gpio_b().acquire_input_pin(3))>(
+    driver_allocator(), gpio_b().acquire_input_pin(3));
+}
+
+hal::v5::strong_ptr<hal::output_pin> dir_pin()
+{
+  return hal::v5::make_strong_ptr<decltype(gpio_b().acquire_output_pin(14))>(
+    driver_allocator(), gpio_b().acquire_output_pin(14));
+}
+
+hal::v5::strong_ptr<hal::output_pin> step_pin()
+{
+  return hal::v5::make_strong_ptr<decltype(gpio_a().acquire_output_pin(8))>(
+    driver_allocator(), gpio_a().acquire_output_pin(8));
+}
+
+hal::v5::strong_ptr<hal::output_pin> m1_pin()
 {
   return hal::v5::make_strong_ptr<decltype(gpio_b().acquire_output_pin(4))>(
     driver_allocator(), gpio_b().acquire_output_pin(4));
 }
 
-hal::v5::strong_ptr<hal::output_pin> enbl_pin()
+hal::v5::strong_ptr<hal::output_pin> m2_pin()
 {
-  return hal::v5::make_strong_ptr<decltype(gpio_b().acquire_output_pin(3))>(
-    driver_allocator(), gpio_b().acquire_output_pin(3));
+  return hal::v5::make_strong_ptr<decltype(gpio_b().acquire_output_pin(12))>(
+    driver_allocator(), gpio_b().acquire_output_pin(12));
+}
+
+hal::v5::strong_ptr<hal::output_pin> m3_pin()
+{
+  return hal::v5::make_strong_ptr<decltype(gpio_b().acquire_output_pin(13))>(
+    driver_allocator(), gpio_b().acquire_output_pin(13));
 }
 
 auto& timer1()
@@ -326,24 +344,28 @@ hal::v5::strong_ptr<hal::actuator::rmd_drc_v2> drill_motor()
 
 // added from drive ABOVE
 
-hal::v5::optional_ptr<sjsu::drivers::mp6500> stepper_ptr;
-hal::v5::strong_ptr<sjsu::drivers::mp6500> stepper()
+hal::v5::optional_ptr<sjsu::drivers::drv8825> stepper_ptr;
+hal::v5::strong_ptr<sjsu::drivers::drv8825> stepper()
 {
+  using namespace std::chrono_literals;
   if (not stepper_ptr) {
     auto clk = clock();
     auto dir = dir_pin();
     auto step = step_pin();
-    auto enbl = enbl_pin();
-    auto sleep = sleep_pin();
+    auto m1 = m1_pin();
+    auto m2 = m2_pin();
+    auto m3 = m3_pin();
 
-    stepper_ptr = hal::v5::make_strong_ptr<sjsu::drivers::mp6500>(
+    stepper_ptr = hal::v5::make_strong_ptr<sjsu::drivers::drv8825>(
       driver_allocator(),
-      sjsu::drivers::mp6500::ctor_params{
+      sjsu::drivers::drv8825::ctor_params{
         .direction_pin = dir,
         .step_pin = step,
-        .enable_pin = enbl,
-        .sleep_pin = sleep,
         .steady_clock = clk,
+        .motor_step_factor = sjsu::drivers::drv8825::step_factor::one,
+        .full_steps_per_rotation = 200,
+        .step_half_period = 1250us,
+        .mode_pins = { m1, m2, m3 },
       });
   }
   return stepper_ptr;

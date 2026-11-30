@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../drivers/include/mp6500.hpp"
+#include "../../drivers/include/drv8825.hpp"
 #include <libhal-actuator/smart_servo/rmd/drc_v2.hpp>
 #include <libhal-arm-mcu/stm32f1/can.hpp>
 #include <libhal-arm-mcu/stm32f1/can2.hpp>
@@ -38,7 +38,9 @@ hal::v5::strong_ptr<hal::can_bus_manager> can_bus_manager();
 hal::v5::strong_ptr<hal::can_identifier_filter> can_identifier_filter();
 hal::v5::strong_ptr<hal::i2c> i2c();
 hal::v5::strong_ptr<hal::actuator::rmd_drc_v2> drill_motor();
-hal::v5::strong_ptr<sjsu::drivers::mp6500> stepper();
+hal::v5::strong_ptr<sjsu::drivers::drv8825> stepper();
+hal::v5::strong_ptr<hal::output_pin> enbl_pin();
+hal::v5::strong_ptr<hal::input_pin> fault_pin();
 
 inline void reset()
 {

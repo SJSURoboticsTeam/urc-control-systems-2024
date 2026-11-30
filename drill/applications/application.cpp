@@ -25,6 +25,14 @@ void application()
     auto clock = resources::clock();
     hal::print(*terminal, "Clock...\n\n");
 
+    auto enbl = resources::enbl_pin();
+    enbl->level(false);
+    hal::delay(*clock, 700ns);  // wait 650 ns
+    hal::print(*terminal, "active low enable pin Initialized...\n\n");
+
+    auto fault = resources::fault_pin();  // use for debugging
+    hal::print(*terminal, "active low fault pin Initialized...\n\n");
+
     auto drill_motor = sjsu::drill::resources::drill_motor();
 
     hal::print(*terminal, "Motor Initialized...\n\n");
@@ -38,12 +46,12 @@ void application()
     while (true) {
       drill.spin_drill();
       drill.set_stepper(600);
-      // hal::print<64>(*terminal, "dir level going up: %d\n",
-      // dir_pin->level());
+      hal::print<64>(*terminal,
+                     "fault: %d\n",
+                     fault->level());  // 0 means drv is erroring/cooked
       hal::delay(*clock, 2s);
       drill.set_stepper(-600);
-      // hal::print<64>(*terminal, "dir level going down: %d\n",
-      // dir_pin->level());
+      hal::print<64>(*terminal, "fault: %d\n", fault->level());
       hal::delay(*clock, 2s);
     }
   }

@@ -13,7 +13,7 @@ INCLUDES
     ../drivers/include
 SOURCES
     ./src/drill_driver.cpp
-    ../drivers/src/mp6500.cpp
+    ../drivers/src/drv8825.cpp
 
 PACKAGES
 #    libhal-__device__
