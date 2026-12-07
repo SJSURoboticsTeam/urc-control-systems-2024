@@ -142,7 +142,7 @@ public:
    * @param p_can_transceiver Receives a can_transceiver object to send /
    * receive can messages
    * @param p_set Receives damiao_motor_settings struct for motor configuration
-   * @param p_clock Receives clock input for deadlines
+   * @param p_clock Clock provides the time for deadlines
    * @param p_max_response_time The highest time amount the clock can wait for a
    * response from the motor
    */
@@ -231,12 +231,19 @@ private:
 
   /**
    * @brief This is a standard dummy MIT frame to send in read_encoder() to
-   * read encoder reading, unless changed in mit_pd() mode
+   * read encoder reading, unless changed in mit_pd() mode.
+   *
+   * If the motor somehow ends up reading it, the payload contains 0 position,
+   * velocity, Kp, Kd and torque values so as to not end up damaging the motor.
+   *
+   * Since mit mode takes signed fixed point integer readings, the appropriate
+   * zero values would be the midpoint of 16 and 12 bit integer values, hence
+   * the non-zero values.
    *
    */
   hal::can_message m_recent_mit_frame{
     .length = 8,
-    .payload = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x00 }
+    .payload = { 0x7F, 0xFF, 0x7F, 0xF0, 0x00, 0x00, 0x07, 0xFF }
   };
 
   /**

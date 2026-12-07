@@ -25,6 +25,16 @@ damiao_motor::damiao_motor(
   , m_max_response_time(p_max_response_time)
 {
   m_recent_mit_frame.id = m_settings.can_id;
+  /**
+   * If the motor starts in MIT mode, calling read_encoder() right after calling
+   * the constructor makes the motor act on the dummy frame, as the frame has
+   * mit values. The solution from me is to make the motor start in any other
+   * mode other than mit mode so when read_encoder() is called right after, the
+   * motor wont act on it, and calling the mit_pd_mode() api changes the dummy
+   * frame to the most recent MIT frame.
+   *
+   */
+  mode_set(operating_mode::position_velocity);
 }
 
 void damiao_motor::enable(bool p_state)
@@ -49,43 +59,45 @@ void damiao_motor::mit_pd_mode(mit_pd_mode_parameters& p_param)
   enable(true);
 
   /// converting to values the motor can use
-  float converted_position = p_param.position * degrees_to_radians;
-  float converted_minimum_position =
+  float const converted_position = p_param.position * degrees_to_radians;
+  float const converted_minimum_position =
     m_settings.minimum_position * degrees_to_radians;
-  float converted_maximum_position =
+  float const converted_maximum_position =
     m_settings.maximum_position * degrees_to_radians;
 
-  float converted_velocity = p_param.velocity * rpm_to_rad_per_second;
-  float converted_minimum_velocity =
+  float const converted_velocity = p_param.velocity * rpm_to_rad_per_second;
+  float const converted_minimum_velocity =
     m_settings.minimum_velocity * rpm_to_rad_per_second;
-  float converted_maximum_velocity =
+  float const converted_maximum_velocity =
     m_settings.maximum_velocity * rpm_to_rad_per_second;
 
   /// Converting from float to 16 Bit fixed point signed integer using ranges
-  uint16_t position_bytes = float_to_fixed_point(converted_position,
-                                                 converted_minimum_position,
-                                                 converted_maximum_position,
-                                                 16);
+  uint16_t const position_bytes =
+    float_to_fixed_point(converted_position,
+                         converted_minimum_position,
+                         converted_maximum_position,
+                         16);
 
   /// Converting from float to 12 bit fixed point signed integer using ranges
-  uint16_t velocity_bytes = float_to_fixed_point(converted_velocity,
-                                                 converted_minimum_velocity,
-                                                 converted_maximum_velocity,
-                                                 12);
+  uint16_t const velocity_bytes =
+    float_to_fixed_point(converted_velocity,
+                         converted_minimum_velocity,
+                         converted_maximum_velocity,
+                         12);
 
-  uint16_t proportional_gain_bytes =
+  uint16_t const proportional_gain_bytes =
     float_to_fixed_point(p_param.proportional_gain,
                          m_settings.minimum_proportional_gain,
                          m_settings.maximum_proportional_gain,
                          12);
 
-  uint16_t derivative_gain_bytes =
+  uint16_t const derivative_gain_bytes =
     float_to_fixed_point(p_param.derivative_gain,
                          m_settings.minimum_derivative_gain,
                          m_settings.maximum_derivative_gain,
                          12);
 
-  uint16_t torque_feed_forward_bytes =
+  uint16_t const torque_feed_forward_bytes =
     float_to_fixed_point(p_param.torque_feed_forward,
                          m_settings.minimum_torque,
                          m_settings.maximum_torque,
@@ -116,16 +128,16 @@ void damiao_motor::position_velocity_mode(hal::degrees p_position,
   enable(true);
 
   /// converting to values the motor can use
-  float converted_position = p_position * degrees_to_radians;
-  float converted_minimum_position =
+  float const converted_position = p_position * degrees_to_radians;
+  float const converted_minimum_position =
     m_settings.minimum_position * degrees_to_radians;
-  float converted_maximum_position =
+  float const converted_maximum_position =
     m_settings.maximum_position * degrees_to_radians;
 
-  float converted_velocity = p_velocity * rpm_to_rad_per_second;
-  float converted_minimum_velocity =
+  float const converted_velocity = p_velocity * rpm_to_rad_per_second;
+  float const converted_minimum_velocity =
     m_settings.minimum_velocity * rpm_to_rad_per_second;
-  float converted_maximum_velocity =
+  float const converted_maximum_velocity =
     m_settings.maximum_velocity * rpm_to_rad_per_second;
 
   p_position = std::clamp(
@@ -135,20 +147,21 @@ void damiao_motor::position_velocity_mode(hal::degrees p_position,
 
   /// The motor expects IEEE float values for both position and velocity, hence
   /// the values are simply being bit casted here
-  uint32_t position_bytes = std::bit_cast<uint32_t>(p_position);
-  uint32_t velocity_bytes = std::bit_cast<uint32_t>(p_velocity);
+  uint32_t const position_bytes = std::bit_cast<uint32_t>(p_position);
+  uint32_t const velocity_bytes = std::bit_cast<uint32_t>(p_velocity);
 
-  hal::can_message set_value{ .id = m_settings.can_id + 0x100u,
-                              .length = 8,
-                              .payload = {
-                                static_cast<hal::byte>(position_bytes),
-                                static_cast<hal::byte>(position_bytes >> 8),
-                                static_cast<hal::byte>(position_bytes >> 16),
-                                static_cast<hal::u8>(position_bytes >> 24),
-                                static_cast<hal::u8>(velocity_bytes),
-                                static_cast<hal::u8>(velocity_bytes >> 8),
-                                static_cast<hal::u8>(velocity_bytes >> 16),
-                                static_cast<hal::u8>(velocity_bytes >> 24) } };
+  hal::can_message const set_value{
+    .id = m_settings.can_id + 0x100u,
+    .length = 8,
+    .payload = { static_cast<hal::byte>(position_bytes),
+                 static_cast<hal::byte>(position_bytes >> 8),
+                 static_cast<hal::byte>(position_bytes >> 16),
+                 static_cast<hal::u8>(position_bytes >> 24),
+                 static_cast<hal::u8>(velocity_bytes),
+                 static_cast<hal::u8>(velocity_bytes >> 8),
+                 static_cast<hal::u8>(velocity_bytes >> 16),
+                 static_cast<hal::u8>(velocity_bytes >> 24) }
+  };
 
   mode_set(operating_mode::position_velocity);
   send_can_data(set_value);
@@ -159,19 +172,19 @@ void damiao_motor::velocity_mode(hal::rpm p_velocity)
   /// enable motor at the start if the user doesn't
   enable(true);
 
-  float converted_velocity = p_velocity * rpm_to_rad_per_second;
-  float converted_minimum_velocity =
+  float const converted_velocity = p_velocity * rpm_to_rad_per_second;
+  float const converted_minimum_velocity =
     m_settings.minimum_velocity * rpm_to_rad_per_second;
-  float converted_maximum_velocity =
+  float const converted_maximum_velocity =
     m_settings.maximum_velocity * rpm_to_rad_per_second;
 
   p_velocity = std::clamp(
     converted_velocity, converted_minimum_velocity, converted_maximum_velocity);
 
   /// The motor expects IEEE float values for velocity, hence why the bit cast
-  uint32_t velocity_bytes = std::bit_cast<uint32_t>(p_velocity);
+  uint32_t const velocity_bytes = std::bit_cast<uint32_t>(p_velocity);
 
-  hal::can_message set_value{
+  hal::can_message const set_value{
     .id = m_settings.can_id + 0x200u,
     .length = 4,
     .payload = { static_cast<hal::byte>(velocity_bytes),
@@ -190,13 +203,13 @@ void damiao_motor::force_position_hybrid_mode(
   /// enable motor at the start if the user doesn't
   enable(true);
 
-  float converted_position = p_param.position * degrees_to_radians;
-  float converted_minimum_position =
+  float const converted_position = p_param.position * degrees_to_radians;
+  float const converted_minimum_position =
     m_settings.minimum_position * degrees_to_radians;
-  float converted_maximum_position =
+  float const converted_maximum_position =
     m_settings.maximum_position * degrees_to_radians;
 
-  float converted_velocity = p_param.velocity * rpm_to_rad_per_second;
+  float const converted_velocity = p_param.velocity * rpm_to_rad_per_second;
 
   p_param.position = std::clamp(
     converted_position, converted_minimum_position, converted_maximum_position);
@@ -212,12 +225,12 @@ void damiao_motor::force_position_hybrid_mode(
   // 0 to 10000 is the range the motor takes
 
   /// The motor expects IEEE float values for position, hence why the bit cast
-  uint32_t position_bytes = std::bit_cast<uint32_t>(p_param.position);
-  uint16_t velocity_bytes = static_cast<uint16_t>(p_param.velocity);
-  uint16_t torque_current_limit_bytes =
+  uint32_t const position_bytes = std::bit_cast<uint32_t>(p_param.position);
+  uint16_t const velocity_bytes = static_cast<uint16_t>(p_param.velocity);
+  uint16_t const torque_current_limit_bytes =
     static_cast<uint16_t>(p_param.torque_current_limit);
 
-  hal::can_message set_value{
+  hal::can_message const set_value{
     .id = m_settings.can_id + 0x300u,
     .length = 8,
     .payload = { static_cast<hal::byte>(position_bytes),
@@ -250,24 +263,26 @@ damiao_motor_data damiao_motor::read_encoder()
    * motor.
    *
    */
-  hal::can_message message = send_can_data(m_recent_mit_frame);
+  hal::can_message const message = send_can_data(m_recent_mit_frame);
 
-  uint16_t position_bytes = (message.payload[1] << 8) | message.payload[2];
-  uint16_t velocity_bytes =
+  uint16_t const position_bytes =
+    (message.payload[1] << 8) | message.payload[2];
+  uint16_t const velocity_bytes =
     (message.payload[3] << 4) | (message.payload[4] >> 4);
-  uint16_t torque_bytes = (message.payload[4] & 0x0F) << 8 | message.payload[5];
+  uint16_t const torque_bytes =
+    (message.payload[4] & 0x0F) << 8 | message.payload[5];
 
-  float converted_minimum_position =
+  float const converted_minimum_position =
     m_settings.minimum_position * degrees_to_radians;
-  float converted_maximum_position =
+  float const converted_maximum_position =
     m_settings.maximum_position * degrees_to_radians;
 
-  float converted_minimum_velocity =
+  float const converted_minimum_velocity =
     m_settings.minimum_velocity * rpm_to_rad_per_second;
-  float converted_maximum_velocity =
+  float const converted_maximum_velocity =
     m_settings.maximum_velocity * rpm_to_rad_per_second;
 
-  damiao_motor_data data{
+  damiao_motor_data const data{
     .position = (fixed_point_to_float(position_bytes,
                                       converted_minimum_position,
                                       converted_maximum_position,
@@ -290,8 +305,9 @@ hal::can_message damiao_motor::send_can_data(
 {
   /// Flush the buffer, which might hold unrelated messages before the
   /// transmission even starts
-  while (m_message_finder.find().has_value())
-    ;
+  while (m_message_finder.find().has_value()) {
+    continue;
+  }
   m_can_transceiver->send(p_sent_message);
 
   auto const deadline = hal::future_deadline(*m_clock, m_max_response_time);
@@ -308,17 +324,18 @@ hal::can_message damiao_motor::send_can_data(
 
 void damiao_motor::mode_set(operating_mode p_mode)
 {
-  hal::can_message set_mode{ .id = 0x7ffu,
-                             .length = 8,
-                             .payload = {
-                               static_cast<uint8_t>(m_settings.can_id),
-                               static_cast<uint8_t>(m_settings.can_id >> 8),
-                               0x55,
-                               0x0a,
-                               static_cast<uint8_t>(p_mode),
-                               0x00,
-                               0x00,
-                               0x00 } };
+  hal::can_message const set_mode{
+    .id = 0x7ffu,
+    .length = 8,
+    .payload = { static_cast<uint8_t>(m_settings.can_id),
+                 static_cast<uint8_t>(m_settings.can_id >> 8),
+                 0x55,
+                 0x0a,
+                 static_cast<uint8_t>(p_mode),
+                 0x00,
+                 0x00,
+                 0x00 }
+  };
   send_can_data(set_mode);
 }
 
@@ -327,8 +344,8 @@ uint16_t damiao_motor::float_to_fixed_point(float p_value,
                                             float p_maximum,
                                             uint8_t p_bit_width)
 {
-  float maximum_limit = static_cast<float>((1u << p_bit_width) - 1);
-  float clamped_value =
+  float const maximum_limit = static_cast<float>((1u << p_bit_width) - 1);
+  float const clamped_value =
     std::clamp(((p_value - p_minimum) / (p_maximum - p_minimum)), 0.0f, 1.0f);
   return static_cast<uint16_t>(clamped_value * maximum_limit);
 }
@@ -338,8 +355,8 @@ float damiao_motor::fixed_point_to_float(uint16_t p_value,
                                          float p_maximum,
                                          uint8_t p_bit_width)
 {
-  float maximum_limit = static_cast<float>(((1u << p_bit_width) - 1));
-  float normalization_ratio = ((p_maximum - p_minimum)) / maximum_limit;
+  float const maximum_limit = static_cast<float>(((1u << p_bit_width) - 1));
+  float const normalization_ratio = ((p_maximum - p_minimum)) / maximum_limit;
   return (p_minimum + (static_cast<float>(p_value) * normalization_ratio));
 }
 }  // namespace sjsu::drivers
