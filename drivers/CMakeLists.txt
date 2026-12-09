@@ -21,6 +21,7 @@ libhal_build_demos(
 DEMOS
   adc1283_demo
   blinker_demo
+  mp6500_demo
   can_demo
   color_sensor_demo
   damiao_motor_demo
@@ -40,6 +41,8 @@ INCLUDES
   .
 
 SOURCES
+    src/mp6500.cpp
+    src/serial_commands.cpp
     src/adc1283.cpp
     src/adc1283_adapters.cpp
     src/clamped_servo.cpp
