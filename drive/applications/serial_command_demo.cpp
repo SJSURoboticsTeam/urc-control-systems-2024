@@ -31,7 +31,9 @@ void application()
       .m_callback =
         [&](auto params) {
           if (params.size() != 3) {
-            throw hal::argument_out_of_domain(nullptr);
+            throw drivers::serial_commands::invalid_argument{
+              "set-vel: invalid argument length"
+            };
           }
           float x = drivers::serial_commands::parse_float(params[0]);
           float y = drivers::serial_commands::parse_float(params[1]);
@@ -45,7 +47,9 @@ void application()
       .m_callback =
         [&](auto params) {
           if (params.size() != 0) {
-            throw hal::argument_out_of_domain(nullptr);
+            throw drivers::serial_commands::invalid_argument{
+              "hard-home: invalid argument length"
+            };
           }
           hal::print(*console, "Homing\n");
           dt.stop();
@@ -57,7 +61,9 @@ void application()
       .m_callback =
         [&](auto params) {
           if (params.size() != 0) {
-            throw hal::argument_out_of_domain(nullptr);
+            throw drivers::serial_commands::invalid_argument{
+              "print-actual-states: invalid argument length"
+            };
           }
           auto mods = resources::swerve_modules();
           hal::print(*console, "Actual States\n");
@@ -76,7 +82,9 @@ void application()
       .m_callback =
         [&](auto params) {
           if (params.size() != 0) {
-            throw hal::argument_out_of_domain(nullptr);
+            throw drivers::serial_commands::invalid_argument{
+              "print-target-states: invalid argument length"
+            };
           }
           auto mods = resources::swerve_modules();
           hal::print(*console, "Target States\n");

@@ -1,10 +1,29 @@
 #pragma once
+#include <cstring>
 #include <libhal-util/serial.hpp>
 #include <libhal/error.hpp>
 #include <libhal/pointers.hpp>
-#include <string.h>
+#include <system_error>
 
 namespace sjsu::drivers::serial_commands {
+
+class invalid_argument : hal::exception
+{
+public:
+  invalid_argument(char const* p_what)
+    : hal::exception{ std::errc::argument_out_of_domain, nullptr }
+    , m_what{ p_what }
+  {
+  }
+
+  char const* what()
+  {
+    return m_what;
+  }
+
+private:
+  char const* m_what;
+};
 
 /**
  * @brief def is a command definition
@@ -30,6 +49,56 @@ struct def
   std::function<void(std::span<std::span<hal::byte>> params)> m_callback;
 };
 
+// C++26 comes with this
+template<typename T, size_t N>
+class inplace_vector
+{
+public:
+  inplace_vector()
+  {
+  }
+
+  /**
+   * @brief push an element onto the vector
+   */
+  void push(T e)
+  {
+    if (m_length == N) {
+      throw "Exceeded maximum vector size";
+    }
+    m_data[m_length] = e;
+    m_length++;
+  }
+
+  /**
+   * @brief gets the number of elements pushed
+   */
+  size_t length()
+  {
+    return m_length;
+  }
+
+  /**
+   * @brief set the length to 0
+   */
+  void clear()
+  {
+    m_length = 0;
+  }
+
+  /**
+   * @brief access the underlying array
+   */
+  std::array<T, N>& array()
+  {
+    return m_data;
+  }
+
+private:
+  size_t m_length{};
+  std::array<T, N> m_data{};
+};
+
 /**
  * @brief handler reads and executes commands from serial
  */
@@ -47,8 +116,10 @@ class handler
   };
 
   read_status read();
-  void parse(std::span<std::span<hal::byte>>& p_segments);
-  bool prefix_match(char const* p_prefix, std::span<hal::byte> p_str);
+  void parse(inplace_vector<std::span<hal::byte>, 128>& p_segments,
+             hal::byte p_separator,
+             hal::byte p_end);
+  bool has_prefix(char const* p_prefix, std::span<hal::byte> p_str);
 
 public:
   /**
@@ -74,7 +145,7 @@ public:
  *
  * @param p_str the string to parse
  *
- * @throws hal::argument_out_of_domain - if p_str cannot be parsed as an
+ * @throws invalid_argument - if p_str cannot be parsed as an
  * integer
  */
 int parse_int(std::span<hal::byte> p_str);
@@ -84,7 +155,7 @@ int parse_int(std::span<hal::byte> p_str);
  *
  * @param p_str the string to parse
  *
- * @throws hal::argument_out_of_domain - if p_str cannot be parsed as a float
+ * @throws invalid_argument - if p_str cannot be parsed as a float
  */
 float parse_float(std::span<hal::byte> p_str);
 

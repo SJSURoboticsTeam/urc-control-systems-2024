@@ -24,7 +24,7 @@ void application()
       "power",
       [&](auto params) {
         if (params.size() != 1) {
-          throw hal::argument_out_of_domain(nullptr);
+          throw serial_commands::invalid_argument{ "power: invalid argument" };
         }
         float p1 = drivers::serial_commands::parse_float(params[0]);
         p1 = std::clamp(p1, -0.9f, 0.9f);
@@ -35,7 +35,9 @@ void application()
       "read_pos",
       [&](auto params) {
         if (params.size() != 0) {
-          throw hal::argument_out_of_domain(nullptr);
+          throw serial_commands::invalid_argument{
+            "read_pos: invalid argument"
+          };
         }
         hal::print<64>(*console, "Postion:%f\n", perseus.get_position());
       },
@@ -44,7 +46,7 @@ void application()
       "home",
       [&](auto params) {
         if (params.size() != 0) {
-          throw hal::argument_out_of_domain(nullptr);
+          throw serial_commands::invalid_argument{ "home: invalid argument" };
         }
         perseus.home();
       },
@@ -53,7 +55,9 @@ void application()
       "is_homing",
       [&](auto params) {
         if (params.size() != 0) {
-          throw hal::argument_out_of_domain(nullptr);
+          throw serial_commands::invalid_argument{
+            "is_homing: invalid argument"
+          };
         }
         hal::print<64>(*console, "Is Homing::%d\n", perseus.is_homing());
       },
@@ -62,7 +66,9 @@ void application()
       "set_pos_target",
       [&](auto params) {
         if (params.size() != 1) {
-          throw hal::argument_out_of_domain(nullptr);
+          throw serial_commands::invalid_argument{
+            "set_pos_target: invalid argument"
+          };
         }
         float p1 = drivers::serial_commands::parse_float(params[0]);
         perseus.set_target_position(p1);
@@ -73,10 +79,12 @@ void application()
   while (true) {
     try {
       cmd.handle(cmd_defs);
+    } catch (drivers::serial_commands::invalid_argument e) {
+      hal::print<128>(*console, "serial: %s\n", e.what());
     } catch (hal::exception e) {
       switch (e.error_code()) {
         case std::errc::argument_out_of_domain:
-          hal::print(*console, "Error: invalid argument length or type\n");
+          hal::print<128>(*console, "Error: Argument out of domain\n");
           break;
         default:
           hal::print<32>(*console, "Error code: %d\n", e.error_code());

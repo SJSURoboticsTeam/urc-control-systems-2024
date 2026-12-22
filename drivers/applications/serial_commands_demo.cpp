@@ -27,43 +27,52 @@ void application()
     // supported, the clearing of the current command buffer with `control+C`
     // is also supported.
     drivers::serial_commands::def{
-      "fls",
-      [&console](auto params) {
-        if (params.size() != 1) {
-          throw hal::argument_out_of_domain(nullptr);
-        }
-        float speed = drivers::serial_commands::parse_float(params[0]);
-        hal::print<32>(*console, "Set FLS: %f\n", speed);
-      },
+      .m_prefix = "fls",
+      .m_callback =
+        [&console](auto params) {
+          if (params.size() != 1) {
+            throw serial_commands::invalid_argument{
+              "fls: invalid params size"
+            };
+          }
+          float speed = drivers::serial_commands::parse_float(params[0]);
+          hal::print<32>(*console, "Set FLS: %f\n", speed);
+        },
     },
     // This command would be called by inputting into serial:
     //
     // toggle-flash\n
     drivers::serial_commands::def{
-      "toggle-flash",
-      [&console, &flashing](auto params) {
-        if (params.size() != 0) {
-          throw hal::argument_out_of_domain(nullptr);
-        }
-        flashing = !flashing;
-        hal::print(*console, "Toggled flashing.\n");
-      },
+      .m_prefix = "toggle-flash",
+      .m_callback =
+        [&console, &flashing](auto params) {
+          if (params.size() != 0) {
+            throw serial_commands::invalid_argument{
+              "toggle-flash: invalid params size"
+            };
+          }
+          flashing = !flashing;
+          hal::print(*console, "Toggled flashing.\n");
+        },
     },
     // This command would be called by inputting into serial:
     //
     // multiparam -4.3 4 -5\n
     drivers::serial_commands::def{
-      "multiparam",
-      [&console](auto params) {
-        if (params.size() != 3) {
-          throw hal::argument_out_of_domain(nullptr);
-        }
-        float p1 = drivers::serial_commands::parse_float(params[0]);
-        int p2 = drivers::serial_commands::parse_int(params[1]);
-        int p3 = drivers::serial_commands::parse_int(params[2]);
-        hal::print<64>(
-          *console, "Multi-parameter command: %f %d %d\n", p1, p2, p3);
-      },
+      .m_prefix = "multiparam",
+      .m_callback =
+        [&console](auto params) {
+          if (params.size() != 3) {
+            throw serial_commands::invalid_argument{
+              "multiparam: invalid params size"
+            };
+          }
+          float p1 = drivers::serial_commands::parse_float(params[0]);
+          int p2 = drivers::serial_commands::parse_int(params[1]);
+          int p3 = drivers::serial_commands::parse_int(params[2]);
+          hal::print<64>(
+            *console, "Multi-parameter command: %f %d %d\n", p1, p2, p3);
+        },
     },
   };  // namespace sjsu::drive
 
