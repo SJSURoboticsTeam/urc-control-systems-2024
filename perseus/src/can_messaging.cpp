@@ -77,17 +77,15 @@ float can_perseus::float_setter(action p_act, hal::can_message const& p_message)
   if (p_act == action::set_power) {
     std::array<hal::byte, 2> to_set_array = { p_message.payload[2],
                                               p_message.payload[3] };
-    hal::i16 number = can_util::byte_array_to_int16_big_endian(to_set_array);
-    set_value = can_util::fixed_to_floating_point_16(
-      number, static_cast<hal::i16>(p_message.payload[1]));
+    set_value = can_util::two_byte_array_to_floating_point(
+      to_set_array, p_message.payload[1]);
   } else {
     std::array<hal::byte, 4> to_set_array = { p_message.payload[2],
                                               p_message.payload[3],
                                               p_message.payload[4],
                                               p_message.payload[5] };
-    hal::i32 number = can_util::byte_array_to_int32_big_endian(to_set_array);
-    set_value = can_util::fixed_to_floating_point_32(
-      number, static_cast<hal::i16>(p_message.payload[1]));
+    set_value = can_util::four_byte_array_to_floating_point(
+      to_set_array, p_message.payload[1]);
     set_value = rotations_to_position(set_value);
   }
   return set_value;
@@ -100,10 +98,8 @@ bldc_perseus::PID_settings can_perseus::pid_settings_setter(
   for (int i = 1; i < 4; i++) {
     std::array<hal::byte, 2> to_set_array = { p_message.payload[i * 2],
                                               p_message.payload[i * 2 + 1] };
-    hal::i16 number_from_array =
-      can_util::byte_array_to_int16_big_endian(to_set_array);
-    float set_value = can_util::fixed_to_floating_point_16(
-      number_from_array, static_cast<hal::i16>(p_message.payload[1]));
+    float set_value = can_util::two_byte_array_to_floating_point(
+      to_set_array, p_message.payload[1]);
     k_values[i - 1] = set_value;
   }
   bldc_perseus::PID_settings settings = { .kp = k_values[0],
@@ -293,13 +289,12 @@ void can_perseus::process_can_message(hal::can_message const& p_message,
       break;
     }
     case action::prev_joint_position_response: {
-      hal::i32 prev_join_response =
-        can_util::byte_array_to_int32_big_endian({ p_message.payload[2],
-                                                   p_message.payload[3],
-                                                   p_message.payload[4],
-                                                   p_message.payload[5] });
-      float prev_joint_fixed = can_util::fixed_to_floating_point_32(
-        prev_join_response, p_message.payload[1]);
+      float prev_joint_fixed =
+        can_util::four_byte_array_to_floating_point({ p_message.payload[2],
+                                                      p_message.payload[3],
+                                                      p_message.payload[4],
+                                                      p_message.payload[5] },
+                                                    p_message.payload[1]);
       float prev_joint_pos = rotations_to_position(prev_joint_fixed);
       if (p_bldc.get_physical_servo_values().clockwise_positive == false) {
         prev_joint_pos = prev_joint_pos * -1;
