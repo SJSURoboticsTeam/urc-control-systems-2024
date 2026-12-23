@@ -1,3 +1,6 @@
+#include <cstring>
+#include <libhal-util/i2c.hpp>
+#include <resource_list.hpp>
 #include <serial_commands.hpp>
 
 namespace sjsu::drivers::serial_commands {
@@ -8,7 +11,7 @@ int parse_int(std::span<hal::byte> p_str)
   int val =
     std::strtol(reinterpret_cast<char*>(p_str.begin().base()), &end, 10);
   if (end != reinterpret_cast<char*>(p_str.end().base())) {
-    throw hal::argument_out_of_domain(nullptr);
+    throw invalid_argument{ "Failed to parse integer." };
   }
   return val;
 }
@@ -18,7 +21,7 @@ float parse_float(std::span<hal::byte> p_str)
   char* end;
   float val = std::strtod(reinterpret_cast<char*>(p_str.begin().base()), &end);
   if (end != reinterpret_cast<char*>(p_str.end().base())) {
-    throw hal::argument_out_of_domain(nullptr);
+    throw invalid_argument{ "Failed to parse float." };
   }
   return val;
 }
@@ -71,54 +74,79 @@ handler::read_status handler::read()
   }
 }
 
-// parse() parses the current line
-void handler::parse(std::span<std::span<hal::byte>>& p_segments)
+// split() splits the current line into segments delimited by the separator
+void handler::parse(inplace_vector<std::span<hal::byte>, 128>& p_segments,
+                    hal::byte p_separator,
+                    hal::byte p_end)
 {
-  size_t segment_cursor = 0;
-  size_t start = 0;
+  if (m_line.size() == 0) {
+    return;
+  }
+
+  size_t segment_start = 0;
 
   for (size_t i = 0; i < m_line.size(); i++) {
     char c = m_line[i];
-
-    if (c != '\n' && c != ' ') {
-      continue;
-    }
-
-    // if found parameter
-    if (i - start > 0) {
-      std::span<hal::byte> view{ m_line.begin() + start, i - start };
-      p_segments[segment_cursor] = view;
-      segment_cursor++;
-    }
-
-    // set the "beginning" of a non-separator character to the next for
-    // current == separator
-    if (c == ' ') {
-      start = i + 1;
-    }
-
-    if (c == '\n') {
-      break;
+    if (c == p_end) {
+      if (i - 1 < 0) {
+        // '<END>'
+        return;
+      } else if (m_line[i - 1] == p_separator) {
+        // ' <END>'
+        return;
+      } else {
+        // 'C<END>'
+        std::span<hal::byte> view{
+          m_line.begin() + segment_start,
+          m_line.begin() + i,
+        };
+        p_segments.push(view);
+        return;
+      }
+    } else if (c == p_separator) {
+      if (i - 1 < 0) {
+        // ' '
+      } else if (m_line[i - 1] == p_separator) {
+        // '  '
+      } else {
+        // 'C '
+        // [segment_start, i)
+        std::span<hal::byte> view{
+          m_line.begin() + segment_start,
+          m_line.begin() + i,
+        };
+        p_segments.push(view);
+      }
+    } else {
+      if (i - 1 < 0) {
+        // 'C'
+        segment_start = 0;
+      } else if (m_line[i - 1] == p_separator) {
+        // ' C'
+        segment_start = i;
+      } else {
+        // 'CC'
+      }
     }
   }
-
-  p_segments = p_segments.subspan(0, segment_cursor);
 }
 
-bool handler::prefix_match(char const* p_prefix, std::span<hal::byte> p_str)
+/**
+ * @brief does p_str have prefix p_prefix
+ */
+bool handler::has_prefix(char const* p_prefix, std::span<hal::byte> p_str)
 {
-  for (size_t pi = 0;; pi++) {
-    char target_char = p_prefix[pi];
-    bool given_end = pi >= p_str.size();
-    bool target_end = target_char == '\0';
-    if (given_end || target_end) {
-      return given_end && target_end;
-    }
-    if (p_str[pi] != target_char) {
+  size_t prefix_size = strlen(p_prefix);
+  if (prefix_size > p_str.size()) {
+    return false;
+  }
+  // prefix_size <= p_str.size()
+  for (size_t i = 0; i < p_str.size(); i++) {
+    if (p_prefix[i] != p_str[i]) {
       return false;
     }
   }
-  return false;
+  return true;
 }
 
 handler::handler(hal::v5::strong_ptr<hal::serial> p_console)
@@ -145,24 +173,23 @@ void handler::handle(std::span<def> p_commands)
   // line must be spaces.
   //
   // thus, max # of segments = 256/2 = 128
-  std::array<std::span<hal::byte>, 128> segments;
-  std::span<std::span<hal::byte>> segview{ segments };
-  parse(segview);
-  if (segview.size() == 0) {
+  inplace_vector<std::span<hal::byte>, 128> segments;
+
+  parse(segments, ' ', '\n');
+  if (segments.length() == 0) {
     return;
   }
 
-  std::span<hal::byte> prefix = segments[0];
+  std::span<hal::byte> prefix = segments.array()[0];
   if (prefix.size() == 0) {
     return;
   }
 
-  std::span<std::span<hal::byte>> params{ segments.begin() + 1,
-                                          segview.size() - 1 };
-
-  for (size_t i = 0; i < p_commands.size(); i++) {
-    def cmd = p_commands[i];
-    if (!prefix_match(cmd.m_prefix, prefix)) {
+  std::span<std::span<hal::byte>> params{
+    segments.array().begin() + 1, segments.array().begin() + segments.length()
+  };
+  for (auto const& cmd : p_commands) {
+    if (!has_prefix(cmd.m_prefix, prefix)) {
       continue;
     }
     cmd.m_callback(params);
